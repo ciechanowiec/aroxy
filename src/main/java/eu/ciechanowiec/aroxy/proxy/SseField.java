@@ -10,7 +10,7 @@ import org.json.JSONTokener;
  * block, up to its closing unescaped double-quote. The span is exposed as a half-open
  * {@code [start, end)} interval so the caller can substitute a reversed value back in place while
  * leaving the surrounding framing untouched. The caller reads the value decoded through
- * {@link #text(String)} and writes it back escaped through {@link #escaped(String)}.
+ * {@link #text(String)} and writes it back escaped through {@link #replaced(String, String)}.
  *
  * <p>The key is supplied by the matching {@link FragmentRule} rather than guessed, so a block shape
  * whose text sits under an unusual key is read correctly instead of being missed.
@@ -37,11 +37,13 @@ record SseField(int start, int end) {
     }
 
     /**
-     * The given text escaped for the place of a value inside a JSON string, without the enclosing quotes.
+     * The given block with this value replaced by the given decoded text, escaped again for its place
+     * inside a JSON string.
      */
-    static String escaped(String text) {
+    String replaced(String block, String text) {
         String quoted = JSONObject.quote(text);
-        return quoted.substring(1, quoted.length() - 1);
+        String escaped = quoted.substring(1, quoted.length() - 1);
+        return block.substring(0, this.start) + escaped + block.substring(this.end);
     }
 
     private static Optional<SseField> spanFrom(CharSequence block, int start) {

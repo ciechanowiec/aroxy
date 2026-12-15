@@ -164,10 +164,7 @@ public final class SseTransformer {
      * fragment harmless.
      */
     private String substituted(String block, String value) {
-        String escaped = SseField.escaped(value);
-        return this.locate(block)
-            .map(field -> block.substring(0, field.start()) + escaped + block.substring(field.end()))
-            .orElse(block);
+        return this.locate(block).map(field -> field.replaced(block, value)).orElse(block);
     }
 
     private Optional<SseField> locate(String block) {
