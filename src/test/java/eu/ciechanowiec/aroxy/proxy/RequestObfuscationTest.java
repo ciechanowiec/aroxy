@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import eu.ciechanowiec.aroxy.client.ClaudeCode;
 import eu.ciechanowiec.aroxy.client.CodexCli;
+import eu.ciechanowiec.aroxy.client.CopilotCli;
+import eu.ciechanowiec.aroxy.client.CopilotTransport;
 import eu.ciechanowiec.aroxy.client.RequestBodyPolicy;
 import eu.ciechanowiec.aroxy.obfuscation.Obfuscator;
 import eu.ciechanowiec.aroxy.obfuscation.Vault;
@@ -150,6 +152,20 @@ class RequestObfuscationTest {
         assertEquals("<<PII:COMPANY:1>>", sentArguments.getString("id"), "an id in tool arguments is scanned");
         assertEquals("<<PII:COMPANY:1>>", sent.getJSONObject("metadata").getString("id"), "so is metadata");
         assertEquals("<<PII:COMPANY:1>> ships it", input.getJSONObject(2).getString("content"));
+    }
+
+    // Copilot shares one body policy between Responses and Messages, and the arguments of a Messages
+    // tool_use block sit under a key named input as well. Only the top-level input holds item ids.
+    @Test
+    void aToolArgumentNamedIdUnderANestedInputIsScanned() {
+        String body = """
+            {"messages":[{"role":"assistant","content":[
+              {"type":"tool_use","id":"toolu_1","name":"lookup","input":{"id":"acme"}}
+            ]}]}""";
+        RequestBodyPolicy policy = ((CopilotTransport) CopilotCli.profile().transport()).requestBody();
+        JSONObject sent = new JSONObject(AgentRequest.of(policy).apply(body).text());
+        JSONObject block = sent.getJSONArray("messages").getJSONObject(0).getJSONArray("content").getJSONObject(0);
+        assertEquals("<<PII:COMPANY:1>>", block.getJSONObject("input").getString("id"), block.toString());
     }
 
     private static RequestObfuscation request(RequestBodyPolicy policy) {

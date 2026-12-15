@@ -34,7 +34,7 @@ class RequestBodyPolicyTest {
             "Claude attachment bytes and thinking signatures remain outside transformation"
         );
         assertEquals(
-            Set.of("encrypted_content", "input.id", "content.image_url", "output.image_url"),
+            Set.of("encrypted_content", "$.input.id", "content.image_url", "output.image_url"),
             TransportFixtures.buffered(CodexCli.profile()).requestBody().opaqueFields(),
             "Codex item identifiers, ciphertext, and attached images remain outside transformation"
         );
@@ -50,6 +50,16 @@ class RequestBodyPolicyTest {
         assertFalse(policy.opaque("properties", "data"), "a tool parameter of the same name is scanned");
         assertFalse(policy.opaque("", "data"), "the root carries no qualifier");
         assertTrue(policy.opaque("anywhere", "encrypted_content"), "a bare name needs no parent");
+    }
+
+    // A root-anchored name is opaque only under that top-level key, so the same key reached deeper in
+    // the body, such as the input of a Messages tool_use block, is scanned.
+    @Test
+    void aRootAnchoredNameIsOpaqueOnlyUnderATopLevelKey() {
+        RequestBodyPolicy policy = RequestBodyPolicy.jsonExcept(Set.of("$.input.id"));
+        assertTrue(policy.opaque(RequestBodyPolicy.topLevel("input"), "id"), "a top-level input item id");
+        assertFalse(policy.opaque("input", "id"), "a nested input is scanned");
+        assertFalse(policy.opaque("", "id"), "the root itself is scanned");
     }
 
     // Cursor carries its own transport rather than a buffered one. The distinction is made by the

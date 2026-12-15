@@ -27,9 +27,10 @@ import lombok.experimental.UtilityClass;
  *
  * <p>The request fields declared opaque are encoded rather than written. {@code encrypted_content}
  * carries the reasoning ciphertext this profile echoes back. The {@code id} of an item replayed under
- * {@code input} is the vendor's own identifier, and a reasoning item's can be an encoded value several
- * hundred characters long, so it is opaque too. An {@code id} elsewhere, such as one inside tool
- * arguments or metadata, is still scanned. An attached image travels under
+ * the top-level {@code input} is the vendor's own identifier, and a reasoning item's can be an encoded
+ * value several hundred characters long, so it is opaque too. An {@code id} elsewhere, such as one in
+ * tool arguments, metadata, or an object nested under another key {@code input}, is still scanned. An attached image
+ * travels under
  * {@code content.image_url}, while an image returned by a tool is replayed under
  * {@code output.image_url}. Codex sends both image forms as a base64 data URL. A substitution in one is
  * what the API reports as an invalid base64-encoded value, naming the path rather than the cause. A
@@ -49,7 +50,7 @@ public final class CodexCli {
     private static final String RESPONSES = "/responses";
     private static final String DELTA_KEY = "\"delta\":\"";
     private static final Set<String> ENCODED = Set.of(
-        "encrypted_content", "input.id", "content.image_url", "output.image_url"
+        "encrypted_content", "$.input.id", "content.image_url", "output.image_url"
     );
 
     /**

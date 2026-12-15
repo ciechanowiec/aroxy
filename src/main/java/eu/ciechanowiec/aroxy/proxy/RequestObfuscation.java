@@ -85,7 +85,7 @@ public final class RequestObfuscation {
         if (this.policy.opaque(parent, key)) {
             return value;
         }
-        return this.transform(value, key);
+        return this.transform(value, parent.isEmpty() ? RequestBodyPolicy.topLevel(key) : key);
     }
 
     // An array carries the key of the object that holds it, so a block reached through
