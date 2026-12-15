@@ -12,13 +12,13 @@ import lombok.experimental.UtilityClass;
  * literals and request-building boilerplate.
  */
 @UtilityClass
-final class Http {
+public final class Http {
 
-    static final int OK = 200;
-    static final int BAD_REQUEST = 400;
-    static final int UNSUPPORTED_MEDIA_TYPE = 415;
+    public static final int OK = 200;
+    public static final int BAD_REQUEST = 400;
+    public static final int UNSUPPORTED_MEDIA_TYPE = 415;
+    public static final int BAD_GATEWAY = 502;
     static final int TOO_MANY_REQUESTS = 429;
-    static final int BAD_GATEWAY = 502;
     static final String MESSAGES = "/v1/messages";
     static final String RESPONSES = "/responses";
 

@@ -6,6 +6,7 @@ import eu.ciechanowiec.aroxy.client.PathScope;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,7 +35,7 @@ import org.eclipse.jetty.server.Request;
 @SuppressWarnings(
     {"ArrayRecordComponent", "AssignmentOrReturnOfFieldWithMutableType"}
 )
-record ProxyRequest(
+public record ProxyRequest(
     String method,
     String pathAndQuery,
     String path,
@@ -42,8 +43,18 @@ record ProxyRequest(
     byte[] body
 ) {
 
-    ProxyRequest {
+    public ProxyRequest {
         body = body.clone();
+    }
+
+    /**
+     * The inbound request headers, as a view that cannot change them.
+     *
+     * @return the inbound request headers
+     */
+    @Override
+    public Map<String, List<String>> headers() {
+        return Collections.unmodifiableMap(this.headers);
     }
 
     static ProxyRequest from(HttpExchange exchange) throws IOException {
@@ -57,7 +68,14 @@ record ProxyRequest(
         );
     }
 
-    static ProxyRequest from(Request request) throws IOException {
+    /**
+     * Reads a Jetty request, its whole body included.
+     *
+     * @param request the Jetty request
+     * @return the request as aroxy forwards it
+     * @throws IOException if the body cannot be read
+     */
+    public static ProxyRequest from(Request request) throws IOException {
         String path = request.getHttpURI().getPath();
         String pathAndQuery = request.getHttpURI().getPathQuery();
         try (InputStream input = Request.asInputStream(request)) {
@@ -81,7 +99,7 @@ record ProxyRequest(
      *
      * @return the decoded request, or this one when nothing was decoded
      */
-    ProxyRequest decoded() {
+    public ProxyRequest decoded() {
         return this.encoding()
             .filter(ZstdBody.ENCODING::equalsIgnoreCase)
             .flatMap(_ -> ZstdBody.inflated(this.body))
@@ -99,11 +117,21 @@ record ProxyRequest(
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
-    boolean hasBody() {
+    /**
+     * Tells whether the request carries a body.
+     *
+     * @return whether the body holds at least one byte
+     */
+    public boolean hasBody() {
         return this.body.length > 0;
     }
 
-    boolean isEncoded() {
+    /**
+     * Tells whether the body declares a content encoding.
+     *
+     * @return whether a {@code Content-Encoding} header is present
+     */
+    public boolean isEncoded() {
         return this.encoding().isPresent();
     }
 

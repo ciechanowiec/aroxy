@@ -92,8 +92,10 @@ public final class AuditLog {
     /**
      * Returns a per-request stamp that correlates an audit line with its wire dumps. Each stamp opens
      * one in-scope exchange, so this is also where the exchange is counted.
+     *
+     * @return the stamp of the exchange
      */
-    String nextStamp() {
+    public String nextStamp() {
         this.traffic.exchanged();
         int next = this.sequence.incrementAndGet();
         return LocalDateTime.now(ZoneId.systemDefault()).format(STAMP_TS) + "-r" + String.format("%04d", next);
@@ -121,7 +123,7 @@ public final class AuditLog {
      * @param matches         the matches that fired in this frame
      * @param alreadyRedacted whether an earlier frame of the same exchange already matched
      */
-    void requestContinued(
+    public void requestContinued(
         String stamp, String endpoint, Collection<ObfuscationMatch> matches, boolean alreadyRedacted
     ) {
         this.traffic.matched(matches.size(), !alreadyRedacted && !matches.isEmpty());
@@ -172,28 +174,52 @@ public final class AuditLog {
         return this.traffic.totals();
     }
 
-    void wireRedactedRequest(String stamp, byte[] body, WireBody kind) {
+    /**
+     * Dumps the redacted request and counts its whole body as sent.
+     *
+     * @param stamp the stamp of the exchange, joining the dump to its audit line
+     * @param body  the redacted bytes that were sent upstream
+     * @param kind  how the body is framed, which names the dump file
+     */
+    public void wireRedactedRequest(String stamp, byte[] body, WireBody kind) {
         this.wireRedactedRequest(stamp, body, kind, body.length);
     }
 
     /**
      * Dumps the redacted request and counts {@code wireBytes} as sent. The two differ only for a
      * stream whose dump was capped, where the bytes actually sent exceed the bytes kept.
+     *
+     * @param stamp     the stamp of the exchange, joining the dump to its audit line
+     * @param body      the redacted bytes kept for the dump
+     * @param kind      how the body is framed, which names the dump file
+     * @param wireBytes how many bytes were actually sent upstream
      */
-    void wireRedactedRequest(String stamp, byte[] body, WireBody kind, long wireBytes) {
+    public void wireRedactedRequest(String stamp, byte[] body, WireBody kind, long wireBytes) {
         this.traffic.sent(wireBytes);
         this.wire.redactedRequest(stamp, body, kind);
     }
 
-    void wireRawResponse(String stamp, byte[] body, WireBody kind) {
+    /**
+     * Dumps the raw response and counts its whole body as received.
+     *
+     * @param stamp the stamp of the exchange, joining the dump to its audit line
+     * @param body  the raw bytes the upstream returned
+     * @param kind  how the body is framed, which names the dump file
+     */
+    public void wireRawResponse(String stamp, byte[] body, WireBody kind) {
         this.wireRawResponse(stamp, body, kind, body.length);
     }
 
     /**
      * Dumps the raw response and counts {@code wireBytes} as received. The two differ only for a
      * stream whose dump was capped, where the bytes actually received exceed the bytes kept.
+     *
+     * @param stamp     the stamp of the exchange, joining the dump to its audit line
+     * @param body      the raw bytes kept for the dump
+     * @param kind      how the body is framed, which names the dump file
+     * @param wireBytes how many bytes were actually received from the upstream
      */
-    void wireRawResponse(String stamp, byte[] body, WireBody kind, long wireBytes) {
+    public void wireRawResponse(String stamp, byte[] body, WireBody kind, long wireBytes) {
         this.traffic.received(wireBytes);
         this.wire.rawResponse(stamp, body, kind);
     }

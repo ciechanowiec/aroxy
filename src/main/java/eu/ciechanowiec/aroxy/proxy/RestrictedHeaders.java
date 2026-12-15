@@ -11,12 +11,12 @@ import lombok.experimental.UtilityClass;
  * passed through unchanged.
  *
  * <p>Both HTTP clients consult this one list, {@link Upstream} for the buffered routes and
- * {@link CursorDuplexUpstream} for Cursor's stream. A per-client list would let one of them forward a
+ * Cursor's duplex HTTP/2 upstream for its agent stream. A per-client list would let one of them forward a
  * header the other drops, and which headers reach a vendor is a property of the proxy rather than of the
  * client library it happens to be using.
  */
 @UtilityClass
-final class RestrictedHeaders {
+public final class RestrictedHeaders {
 
     private static final Set<String> NAMES = Set.of(
         "host", "content-length", "connection", "accept-encoding",
@@ -24,7 +24,13 @@ final class RestrictedHeaders {
     );
     private static final String PROXY_PREFIX = "proxy-";
 
-    static boolean isForbidden(String name) {
+    /**
+     * Tells whether a request header must not be forwarded upstream.
+     *
+     * @param name the header name, in any casing
+     * @return whether the header is hop-by-hop or restricted
+     */
+    public static boolean isForbidden(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
         return NAMES.contains(lower) || lower.startsWith(PROXY_PREFIX);
     }

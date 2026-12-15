@@ -12,9 +12,16 @@ import org.jspecify.annotations.Nullable;
  * without depending on the exact casing the upstream chose.
  */
 @UtilityClass
-final class HeaderLookup {
+public final class HeaderLookup {
 
-    static Optional<String> first(Map<String, List<String>> headers, String name) {
+    /**
+     * The first value of a header, whatever the casing of its name.
+     *
+     * @param headers the header map to read
+     * @param name    the header name, in any casing
+     * @return the first value of the header, if the map holds one
+     */
+    public static Optional<String> first(Map<String, List<String>> headers, String name) {
         String wanted = name.toLowerCase(Locale.ROOT);
         return headers.entrySet().stream()
             .filter(entry -> matches(entry.getKey(), wanted))

@@ -30,13 +30,18 @@ import org.eclipse.jetty.util.Callback;
  * the same on a quiet shutdown and multiplies by the number of live streams on a busy one, which is
  * when a shutdown can least afford to hang.
  */
-final class VirtualThreadExchange extends Handler.Abstract {
+public final class VirtualThreadExchange extends Handler.Abstract {
 
     private static final Duration DRAIN = Duration.ofSeconds(5);
     private final ExchangeRouter router;
     private final Set<Thread> inFlight;
 
-    VirtualThreadExchange(ExchangeRouter router) {
+    /**
+     * Carries every exchange to the given router.
+     *
+     * @param router the router that serves each exchange
+     */
+    public VirtualThreadExchange(ExchangeRouter router) {
         this.router = router;
         this.inFlight = ConcurrentHashMap.newKeySet();
     }
@@ -54,7 +59,7 @@ final class VirtualThreadExchange extends Handler.Abstract {
     /**
      * Waits, up to one shared budget, for the exchanges still in flight to finish writing.
      */
-    void drain() {
+    public void drain() {
         Instant deadline = Instant.now().plus(DRAIN);
         this.inFlight.forEach(worker -> join(worker, deadline));
     }

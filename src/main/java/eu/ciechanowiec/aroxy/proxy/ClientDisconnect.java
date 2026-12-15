@@ -12,14 +12,20 @@ import lombok.experimental.UtilityClass;
  * failure is distinguished so it can still surface as an error.
  */
 @UtilityClass
-final class ClientDisconnect {
+public final class ClientDisconnect {
 
     private static final List<String> SIGNS = List.of(
         "broken pipe", "connection reset", "connection closed", "stream was reset", "closed by"
     );
     private static final String EOF_TYPE = "EofException";
 
-    static boolean isBenign(Throwable failure) {
+    /**
+     * Tells whether a failure only means the agent closed the connection first.
+     *
+     * @param failure the failure raised while serving an exchange
+     * @return whether the failure is a routine client disconnect
+     */
+    public static boolean isBenign(Throwable failure) {
         return isEofType(failure) || matchesMessage(failure);
     }
 

@@ -54,8 +54,7 @@ class ProxyServerConcurrencyTest {
 
     @SneakyThrows
     private static long stopWhileAWorkerIsBusy(ProxyServer server, CountDownLatch entered) {
-        Thread client = new Thread(() -> fireRequest(server.port()));
-        client.start();
+        Thread client = Thread.ofVirtual().start(() -> fireRequest(server.port()));
         assertTrue(
             entered.await(STUCK_MILLIS, TimeUnit.MILLISECONDS),
             "the request reaches the deliberately stuck upstream"
@@ -73,7 +72,9 @@ class ProxyServerConcurrencyTest {
         ProxyParts parts = new ProxyParts(
             obfuscator, new Upstream(gateway), new AuditLog(logs), ClaudeCode.profile(), logs
         );
-        return new ProxyServer(LocalHost.HOST, gateway, parts);
+        return new ProxyServer(
+            new JdkProxyListener(LocalHost.HOST, gateway.listenPort(), parts, ClaudeCode.transport())
+        );
     }
 
     @SneakyThrows

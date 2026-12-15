@@ -101,8 +101,7 @@ class LogPrinterTest {
         Files.writeString(log, "x\n");
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch blocked = new CountDownLatch(1);
-        Thread worker = new Thread(() -> this.runFollow(log, entered, blocked));
-        worker.start();
+        Thread worker = Thread.ofVirtual().start(() -> this.runFollow(log, entered, blocked));
         assertTrue(entered.await(JOIN_MILLIS, TimeUnit.MILLISECONDS), "the follow loop reaches its pause");
         worker.interrupt();
         worker.join(JOIN_MILLIS);

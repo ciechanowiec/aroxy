@@ -23,38 +23,71 @@ import lombok.extern.slf4j.Slf4j;
  * <p>The two directions travel together because they are dumped together, under one audit stamp.
  */
 @Slf4j
-final class BoundedCapture {
+public final class BoundedCapture {
 
     private static final int MAX_BYTES = 4 * 1024 * 1024;
     private final Direction sent;
     private final Direction received;
 
-    BoundedCapture() {
+    /**
+     * Starts an empty capture of both directions.
+     */
+    public BoundedCapture() {
         this.sent = new Direction("request");
         this.received = new Direction("response");
     }
 
-    void sent(byte[] frame) {
+    /**
+     * Offers one envelope sent upstream, kept whole if it fits under the cap.
+     *
+     * @param frame the complete envelope
+     */
+    public void sent(byte[] frame) {
         this.sent.append(frame);
     }
 
-    void received(byte[] frame) {
+    /**
+     * Offers one envelope received from the upstream, kept whole if it fits under the cap.
+     *
+     * @param frame the complete envelope
+     */
+    public void received(byte[] frame) {
         this.received.append(frame);
     }
 
-    byte[] sentBytes() {
+    /**
+     * The envelopes kept from the sent direction.
+     *
+     * @return the kept bytes, in the order they were sent
+     */
+    public byte[] sentBytes() {
         return this.sent.bytes();
     }
 
-    byte[] receivedBytes() {
+    /**
+     * The envelopes kept from the received direction.
+     *
+     * @return the kept bytes, in the order they were received
+     */
+    public byte[] receivedBytes() {
         return this.received.bytes();
     }
 
-    long sentTotal() {
+    /**
+     * Every byte offered to the sent direction, kept or refused.
+     *
+     * @return the true size of the sent stream
+     */
+    public long sentTotal() {
         return this.sent.total();
     }
 
-    long receivedTotal() {
+    /**
+     * Every byte offered to the received direction, kept or refused.
+     *
+     * @return the true size of the received stream
+     */
+    public long receivedTotal() {
         return this.received.total();
     }
 

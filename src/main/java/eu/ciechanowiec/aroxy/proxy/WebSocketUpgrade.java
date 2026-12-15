@@ -16,7 +16,7 @@ import lombok.experimental.UtilityClass;
  * appear broken.
  */
 @UtilityClass
-final class WebSocketUpgrade {
+public final class WebSocketUpgrade {
 
     private static final String UPGRADE = "upgrade";
     private static final String WEBSOCKET = "websocket";
@@ -27,7 +27,7 @@ final class WebSocketUpgrade {
      * @param headers the inbound request headers
      * @return whether an upgrade to WebSocket was requested
      */
-    static boolean isRequested(Map<String, List<String>> headers) {
+    public static boolean isRequested(Map<String, List<String>> headers) {
         return HeaderLookup.first(headers, UPGRADE)
             .filter(value -> value.toLowerCase(Locale.ROOT).contains(WEBSOCKET))
             .isPresent();

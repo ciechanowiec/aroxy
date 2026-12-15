@@ -32,7 +32,7 @@ import org.eclipse.jetty.util.component.LifeCycle;
  * A real in-JVM HTTP/1.1 and HTTP/2 upstream that records the last request and returns a canned
  * reply. It stands in for a client's API so the proxy can be driven end to end over real sockets.
  */
-final class FakeUpstream {
+public final class FakeUpstream {
 
     private final Server server;
     private final ServerConnector connector;
@@ -41,11 +41,11 @@ final class FakeUpstream {
     private final CannedReply reply;
     private final ResponseGate response;
 
-    FakeUpstream(CannedReply reply) {
+    public FakeUpstream(CannedReply reply) {
         this(reply, ReplyEnding.COMPLETE);
     }
 
-    FakeUpstream(CannedReply reply, ReplyEnding ending) {
+    public FakeUpstream(CannedReply reply, ReplyEnding ending) {
         this.reply = reply;
         this.response = new ResponseGate(ending);
         this.last = new AtomicReference<>(new Received("", "", Map.of()));
@@ -64,11 +64,11 @@ final class FakeUpstream {
         LifeCycle.start(this.server);
     }
 
-    URI uri() {
+    public URI uri() {
         return URI.create("http://" + LocalHost.HOST + ":" + this.connector.getLocalPort());
     }
 
-    String lastBody() {
+    public String lastBody() {
         return Objects.requireNonNull(this.last.get()).body();
     }
 
@@ -78,27 +78,27 @@ final class FakeUpstream {
      *
      * @return the last request target
      */
-    String lastTarget() {
+    public String lastTarget() {
         return Objects.requireNonNull(this.last.get()).target();
     }
 
-    int requestCount() {
+    public int requestCount() {
         return this.requestCount.get();
     }
 
-    boolean awaitResponsePayload(Duration timeout) throws InterruptedException {
+    public boolean awaitResponsePayload(Duration timeout) throws InterruptedException {
         return this.response.awaitPayload(timeout);
     }
 
-    void releaseResponseEof() {
+    public void releaseResponseEof() {
         this.response.releaseEof();
     }
 
-    Optional<String> lastAuthorization() {
+    public Optional<String> lastAuthorization() {
         return this.lastHeader("Authorization");
     }
 
-    Optional<String> lastHeader(String name) {
+    public Optional<String> lastHeader(String name) {
         return Objects.requireNonNull(this.last.get()).headers().entrySet().stream()
             .filter(entry -> name.equalsIgnoreCase(entry.getKey()))
             .flatMap(entry -> entry.getValue().stream())
@@ -115,7 +115,7 @@ final class FakeUpstream {
         return this.lastHeader("content-encoding");
     }
 
-    void stop() {
+    public void stop() {
         this.releaseResponseEof();
         LifeCycle.stop(this.server);
     }

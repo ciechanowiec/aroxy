@@ -11,18 +11,26 @@ import java.util.concurrent.TimeUnit;
 /**
  * The HTTP/1.1 listener used by buffered agent protocols.
  */
-final class JdkProxyListener implements ProxyListener {
+public final class JdkProxyListener implements ProxyListener {
 
-    private static final int THREADS = 32;
     private static final int DRAIN_SECONDS = 1;
     private final HttpServer server;
     private final ExecutorService executor;
 
-    JdkProxyListener(
+    /**
+     * Binds the listener to the given local host and port.
+     *
+     * @param host      the local host to bind
+     * @param port      the port to bind, or 0 for an ephemeral one
+     * @param parts     the obfuscator, upstream, audit log, and client profile the exchange is wired from
+     * @param transport the client's transport, already narrowed to the shape this listener serves
+     * @throws IOException if the server socket cannot be bound
+     */
+    public JdkProxyListener(
         String host, int port, ProxyParts parts, BufferedTransport transport
     ) throws IOException {
         this.server = HttpServer.create(new InetSocketAddress(host, port), 0);
-        this.executor = Executors.newFixedThreadPool(THREADS);
+        this.executor = Executors.newVirtualThreadPerTaskExecutor();
         this.server.createContext("/", new ProxyExchange(parts, transport));
         this.server.setExecutor(this.executor);
     }

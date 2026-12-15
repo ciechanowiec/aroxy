@@ -38,7 +38,9 @@ final class TrafficPublisher {
     TrafficPublisher(Path file, Supplier<TrafficTotals> source) {
         this.file = file;
         this.source = source;
-        this.executor = Executors.newSingleThreadScheduledExecutor(TrafficPublisher::thread);
+        this.executor = Executors.newSingleThreadScheduledExecutor(
+            Thread.ofVirtual().name("aroxy-stats-publisher").factory()
+        );
         this.published = new AtomicReference<>(TrafficTotals.NONE);
         this.task = new AtomicReference<>(Optional.empty());
     }
@@ -84,11 +86,5 @@ final class TrafficPublisher {
     private void write(TrafficTotals totals) {
         StateFile.write(this.file, TrafficFile.lines(totals));
         this.published.set(totals);
-    }
-
-    private static Thread thread(Runnable work) {
-        Thread worker = new Thread(work, "aroxy-stats-publisher");
-        worker.setDaemon(true);
-        return worker;
     }
 }

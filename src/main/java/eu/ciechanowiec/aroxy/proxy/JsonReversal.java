@@ -10,17 +10,28 @@ import org.jspecify.annotations.Nullable;
 /**
  * Restores known aroxy tokens inside JSON string values while retaining valid JSON escaping.
  */
-final class JsonReversal {
+public final class JsonReversal {
 
     private final Obfuscator obfuscator;
     private final AtomicInteger count;
 
-    JsonReversal(Obfuscator obfuscator) {
+    /**
+     * Reverses the tokens of the given obfuscator.
+     *
+     * @param obfuscator the vault-backed obfuscator whose tokens are restored
+     */
+    public JsonReversal(Obfuscator obfuscator) {
         this.obfuscator = obfuscator;
         this.count = new AtomicInteger();
     }
 
-    Reversal apply(Object value) {
+    /**
+     * Restores every token inside the string values of a parsed JSON value.
+     *
+     * @param value the parsed JSON value
+     * @return the restored JSON text and how many tokens it restored
+     */
+    public Reversal apply(Object value) {
         Object restored = this.transform(value);
         return new Reversal(JSONObject.valueToString(restored), this.count.get());
     }

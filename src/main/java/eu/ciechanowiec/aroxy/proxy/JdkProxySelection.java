@@ -25,7 +25,7 @@ import org.eclipse.jetty.client.HttpProxy;
  * adds anything. The first HTTP proxy wins, which is the same one the JDK client would use.
  */
 @UtilityClass
-final class JdkProxySelection {
+public final class JdkProxySelection {
 
     /**
      * The proxy the JDK would use to reach the given destination.
@@ -37,7 +37,7 @@ final class JdkProxySelection {
     // The address narrowing is a filter rather than a test of its own, because a Proxy that is not
     // DIRECT is constructed with an InetSocketAddress or not at all: the JDK rejects any other address
     // outright. Writing it as a branch here would be writing a branch no input can take.
-    static Optional<HttpProxy> proxyFor(ProxySelector selector, URI destination) {
+    public static Optional<HttpProxy> proxyFor(ProxySelector selector, URI destination) {
         return selected(selector, destination).stream()
             .filter(proxy -> proxy.type() == Proxy.Type.HTTP)
             .map(Proxy::address)

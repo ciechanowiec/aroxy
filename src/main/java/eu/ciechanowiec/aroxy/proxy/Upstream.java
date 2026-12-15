@@ -152,7 +152,12 @@ public final class Upstream {
         }
     }
 
-    String base() {
+    /**
+     * The base address every forwarded path is resolved against.
+     *
+     * @return the upstream base address
+     */
+    public String base() {
         return this.base;
     }
 }

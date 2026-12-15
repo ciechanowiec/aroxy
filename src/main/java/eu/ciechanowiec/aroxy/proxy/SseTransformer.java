@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>{@link #finish()} flushes any final remainder.
  */
-final class SseTransformer {
+public final class SseTransformer {
 
     private static final String DELIMITER = "\n\n";
     private final OutputStream out;
@@ -43,7 +43,14 @@ final class SseTransformer {
      */
     private final AtomicReference<String> lastFragment;
 
-    SseTransformer(OutputStream out, StreamDeobfuscator deobfuscator, SseDialect dialect) {
+    /**
+     * Writes the deobfuscated stream to the given output.
+     *
+     * @param out          where the restored events are written
+     * @param deobfuscator the reverser that holds back a token split across fragments
+     * @param dialect      the serving client's classification of its events
+     */
+    public SseTransformer(OutputStream out, StreamDeobfuscator deobfuscator, SseDialect dialect) {
         this.out = out;
         this.deobfuscator = deobfuscator;
         this.dialect = dialect;
@@ -51,7 +58,14 @@ final class SseTransformer {
         this.lastFragment = new AtomicReference<>("");
     }
 
-    void push(byte[] chunk, int length) throws IOException {
+    /**
+     * Feeds the next bytes of the upstream stream, writing every complete event they finish.
+     *
+     * @param chunk  the buffer holding the bytes
+     * @param length how many leading bytes of the buffer are part of the stream
+     * @throws IOException if the output cannot be written
+     */
+    public void push(byte[] chunk, int length) throws IOException {
         this.pending.write(chunk, 0, length);
         byte[] buffer = this.pending.toByteArray();
         int start = this.drainEvents(buffer);
@@ -60,7 +74,12 @@ final class SseTransformer {
         this.pending.write(buffer, start, buffer.length - start);
     }
 
-    void finish() throws IOException {
+    /**
+     * Ends the stream, writing an incomplete trailing event and flushing the partial token still held.
+     *
+     * @throws IOException if the output cannot be written
+     */
+    public void finish() throws IOException {
         byte[] buffer = this.pending.toByteArray();
         if (buffer.length > 0) {
             this.writeText(this.transform(new String(buffer, StandardCharsets.UTF_8)));

@@ -37,7 +37,9 @@ final class ReloadWatcher {
     ReloadWatcher(ControlFiles control, Runnable onReload) {
         this.control = control;
         this.onReload = onReload;
-        this.executor = Executors.newSingleThreadScheduledExecutor(ReloadWatcher::thread);
+        this.executor = Executors.newSingleThreadScheduledExecutor(
+            Thread.ofVirtual().name("aroxy-reload-watcher").factory()
+        );
         this.lastStamp = new AtomicLong(NEVER);
         this.task = new AtomicReference<>(Optional.empty());
     }
@@ -66,11 +68,5 @@ final class ReloadWatcher {
             this.lastStamp.set(current);
             this.onReload.run();
         }
-    }
-
-    static Thread thread(Runnable task) {
-        Thread worker = new Thread(task, "aroxy-reload-watcher");
-        worker.setDaemon(true);
-        return worker;
     }
 }

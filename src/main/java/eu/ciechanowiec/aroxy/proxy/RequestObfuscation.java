@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Applies an agent profile's body policy without touching opaque protocol values.
  */
-final class RequestObfuscation {
+public final class RequestObfuscation {
 
     // The body itself sits under no key, so nothing qualified can match at the root.
     private static final String ROOT = "";
@@ -24,13 +24,25 @@ final class RequestObfuscation {
     private final Obfuscator obfuscator;
     private final List<ObfuscationMatch> matches;
 
-    RequestObfuscation(RequestBodyPolicy policy, Obfuscator obfuscator) {
+    /**
+     * Obfuscates request bodies under the given policy.
+     *
+     * @param policy     the profile's request body policy, naming the opaque protocol fields
+     * @param obfuscator the obfuscator that replaces sensitive values with tokens
+     */
+    public RequestObfuscation(RequestBodyPolicy policy, Obfuscator obfuscator) {
         this.policy = policy;
         this.obfuscator = obfuscator;
         this.matches = new ArrayList<>();
     }
 
-    ObfuscationResult apply(String body) {
+    /**
+     * Obfuscates one request body, leaving the fields the policy declares opaque untouched.
+     *
+     * @param body the request body
+     * @return the obfuscated body and the matches it replaced
+     */
+    public ObfuscationResult apply(String body) {
         if (!this.policy.json()) {
             return this.obfuscator.obfuscate(body);
         }

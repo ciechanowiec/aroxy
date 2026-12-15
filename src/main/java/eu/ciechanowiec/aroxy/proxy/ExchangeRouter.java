@@ -12,7 +12,13 @@ import org.eclipse.jetty.server.Response;
  * each of them free to name its parameters after the protocol it serves.
  */
 @FunctionalInterface
-interface ExchangeRouter {
+public interface ExchangeRouter {
 
+    /**
+     * Serves one exchange on the calling virtual thread.
+     *
+     * @param request  the agent's request
+     * @param response the response to write to the agent
+     */
     void serve(Request request, Response response);
 }

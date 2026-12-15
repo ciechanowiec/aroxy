@@ -15,17 +15,29 @@ import org.eclipse.jetty.http.HttpFields;
  * HTTP/2 pseudo-headers (names starting with {@code :}).
  */
 @UtilityClass
-final class ResponseHeaderCopier {
+public final class ResponseHeaderCopier {
 
     private static final Set<String> DROPPED = Set.of(
         "transfer-encoding", "content-length", "connection", "keep-alive", "content-encoding"
     );
 
-    static void copy(Map<String, List<String>> from, Map<String, List<String>> to) {
+    /**
+     * Copies the upstream headers onto a header map, dropping the ones this proxy manages itself.
+     *
+     * @param from the upstream response headers
+     * @param to   the downstream header map
+     */
+    public static void copy(Map<String, List<String>> from, Map<String, List<String>> to) {
         from.forEach((name, values) -> copyOne(name, values, to));
     }
 
-    static void copy(Map<String, List<String>> from, HttpFields.Mutable to) {
+    /**
+     * Copies the upstream headers onto Jetty's response fields, dropping the ones this proxy manages itself.
+     *
+     * @param from the upstream response headers
+     * @param to   the downstream Jetty response fields
+     */
+    public static void copy(Map<String, List<String>> from, HttpFields.Mutable to) {
         from.forEach(
             (name, values) -> {
                 if (isCopyable(name)) {

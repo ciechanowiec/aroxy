@@ -87,7 +87,7 @@ final class LiveProxy {
             binding.obfuscator(), Upstream.forProfile(gateway, profile), binding.audit(), profile,
             binding.home().base()
         );
-        return new ProxyServer(binding.settings().listenHost(), gateway, parts);
+        return new ProxyServer(ClientListeners.bind(binding.settings().listenHost(), gateway.listenPort(), parts));
     }
 
     void reload(EffectiveConfig config) {

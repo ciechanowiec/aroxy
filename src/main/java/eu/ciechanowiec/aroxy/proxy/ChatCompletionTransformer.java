@@ -19,7 +19,7 @@ import org.json.JSONObject;
  * parallel tool call. Keeping those lanes separate prevents a partial token in one tool's arguments
  * from being joined to bytes belonging to another tool.
  */
-final class ChatCompletionTransformer {
+public final class ChatCompletionTransformer {
 
     private static final String DELIMITER = "\n\n";
     private static final String DONE = "[DONE]";
@@ -29,7 +29,13 @@ final class ChatCompletionTransformer {
     private final Map<ChatLane, StreamDeobfuscator> lanes;
     private final Map<ChatLane, String> templates;
 
-    ChatCompletionTransformer(OutputStream output, Obfuscator obfuscator) {
+    /**
+     * Writes the deobfuscated stream to the given output.
+     *
+     * @param output     where the restored events are written
+     * @param obfuscator the vault-backed obfuscator whose tokens are reversed
+     */
+    public ChatCompletionTransformer(OutputStream output, Obfuscator obfuscator) {
         this.output = output;
         this.obfuscator = obfuscator;
         this.pending = new ByteArrayOutputStream();
@@ -37,7 +43,14 @@ final class ChatCompletionTransformer {
         this.templates = new LinkedHashMap<>();
     }
 
-    void push(byte[] chunk, int length) throws IOException {
+    /**
+     * Feeds the next bytes of the upstream stream, writing every complete event they finish.
+     *
+     * @param chunk  the buffer holding the bytes
+     * @param length how many leading bytes of the buffer are part of the stream
+     * @throws IOException if the output cannot be written
+     */
+    public void push(byte[] chunk, int length) throws IOException {
         this.pending.write(chunk, 0, length);
         byte[] buffer = this.pending.toByteArray();
         int start = this.drain(buffer);
@@ -46,7 +59,12 @@ final class ChatCompletionTransformer {
         this.output.flush();
     }
 
-    void finish() throws IOException {
+    /**
+     * Ends the stream, writing an incomplete trailing event and releasing every partial token still held.
+     *
+     * @throws IOException if the output cannot be written
+     */
+    public void finish() throws IOException {
         byte[] remainder = this.pending.toByteArray();
         if (remainder.length > 0) {
             this.write(this.transform(new String(remainder, StandardCharsets.UTF_8)));
@@ -56,7 +74,12 @@ final class ChatCompletionTransformer {
         this.pending.reset();
     }
 
-    int reversedCount() {
+    /**
+     * How many tokens all lanes restored together.
+     *
+     * @return the number of restored tokens
+     */
+    public int reversedCount() {
         return this.lanes.values().stream().mapToInt(StreamDeobfuscator::reversedCount).sum();
     }
 

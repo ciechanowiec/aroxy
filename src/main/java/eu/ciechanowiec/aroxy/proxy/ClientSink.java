@@ -26,7 +26,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * vendor's parser requires, which authoring a synthetic event would have to do. It is written only
  * between events, because {@link SseTransformer} emits one complete block per write.
  */
-final class ClientSink extends OutputStream {
+public final class ClientSink extends OutputStream {
 
     private static final byte[] KEEP_ALIVE = ": keep-alive\n\n".getBytes(StandardCharsets.UTF_8);
     private final OutputStream delegate;
@@ -54,7 +54,7 @@ final class ClientSink extends OutputStream {
      * @param interval how long the stream may be silent before a keep-alive is written
      * @return the wrapped sink, already pulsing
      */
-    static ClientSink keepingAlive(OutputStream delegate, Duration interval) {
+    public static ClientSink keepingAlive(OutputStream delegate, Duration interval) {
         ClientSink sink = new ClientSink(delegate);
         Thread.startVirtualThread(() -> sink.pulses(interval));
         return sink;
@@ -65,7 +65,7 @@ final class ClientSink extends OutputStream {
      *
      * @return {@code true} when this sink threw, so the client is the end that broke
      */
-    boolean isBroken() {
+    public boolean isBroken() {
         return this.broken.get();
     }
 
@@ -75,7 +75,7 @@ final class ClientSink extends OutputStream {
      *
      * @return the number of keep-alives written
      */
-    int keepAlives() {
+    public int keepAlives() {
         return this.pulses.get();
     }
 

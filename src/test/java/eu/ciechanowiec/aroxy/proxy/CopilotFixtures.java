@@ -34,12 +34,12 @@ import lombok.experimental.UtilityClass;
  * once: a test that copied it would be pinning the plumbing rather than the behaviour it is named for.
  */
 @UtilityClass
-final class CopilotFixtures {
+public final class CopilotFixtures {
 
     private static final String CERTIFICATE_FILE = "copilot-ca.pem";
     private static final String RESPONSE_DUMP = "-raw-response.txt";
 
-    static ClientProfile profile() {
+    public static ClientProfile profile() {
         BufferedTransport responses = CodexCli.transport();
         CopilotTransport transport = new CopilotTransport(
             Set.of("localhost"), RequestBodyPolicy.jsonExcept(Set.of("encrypted_content")),
@@ -54,9 +54,13 @@ final class CopilotFixtures {
 
     /**
      * An HTTP client trusting the proxy's own authority and routed through the proxy at {@code proxied}.
+     *
+     * @param proxied the base address of the proxy the client is routed through
+     * @param base    the state directory holding the proxy's authority
+     * @return the client
      */
     @SneakyThrows
-    static HttpClient client(URI proxied, Path base) {
+    public static HttpClient client(URI proxied, Path base) {
         KeyStore trust = KeyStore.getInstance(KeyStore.getDefaultType());
         trust.load(null);
         trust.setCertificateEntry("aroxy", authority(base));
@@ -78,7 +82,7 @@ final class CopilotFixtures {
     }
 
     @SneakyThrows
-    static List<Path> wireFiles(Path base) {
+    public static List<Path> wireFiles(Path base) {
         try (Stream<Path> files = Files.list(base.resolve("wire"))) {
             return files.filter(path -> path.getFileName().toString().endsWith(RESPONSE_DUMP)).toList();
         }

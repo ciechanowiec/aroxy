@@ -8,7 +8,7 @@ import lombok.experimental.UtilityClass;
  * local interface without hard-coding a literal IP.
  */
 @UtilityClass
-final class LocalHost {
+public final class LocalHost {
 
-    static final String HOST = InetAddress.getLoopbackAddress().getHostAddress();
+    public static final String HOST = InetAddress.getLoopbackAddress().getHostAddress();
 }

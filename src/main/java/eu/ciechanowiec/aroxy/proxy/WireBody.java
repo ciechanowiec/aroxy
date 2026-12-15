@@ -13,7 +13,7 @@ package eu.ciechanowiec.aroxy.proxy;
  * a fact about the protocol that produced it, known for certain at the call site, and a sniff would
  * turn that certainty into a heuristic that a payload of unlucky bytes could get wrong.
  */
-enum WireBody {
+public enum WireBody {
 
     /**
      * A body meant to be read as text: a JSON request, or a text event stream.
@@ -38,7 +38,7 @@ enum WireBody {
      * @param stamp the per-request stamp the dump is filed under
      * @return the dump file name
      */
-    String requestFile(String stamp) {
+    public String requestFile(String stamp) {
         return stamp + this.request;
     }
 
@@ -48,7 +48,7 @@ enum WireBody {
      * @param stamp the per-request stamp the dump is filed under
      * @return the dump file name
      */
-    String responseFile(String stamp) {
+    public String responseFile(String stamp) {
         return stamp + this.response;
     }
 }

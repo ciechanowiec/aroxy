@@ -5,7 +5,7 @@ package eu.ciechanowiec.aroxy.proxy;
  * that stays open, and one that dies in flight, and only the last of those exercises the paths that
  * handle a broken response.
  */
-enum ReplyEnding {
+public enum ReplyEnding {
 
     /**
      * The whole body is written with a declared length and the exchange succeeds.
