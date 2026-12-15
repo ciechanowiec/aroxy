@@ -71,8 +71,8 @@ public final class CopilotProxyListener implements ProxyListener {
     private static SslContextFactory.Server tls(CopilotCertificates certificates) {
         SslContextFactory.Server tls = new SslContextFactory.Server();
         tls.setKeyStore(certificates.ensure(INITIAL_HOST));
-        tls.setKeyStorePassword(CopilotCertificates.password());
-        tls.setKeyManagerPassword(CopilotCertificates.password());
+        tls.setKeyStorePassword(certificates.password());
+        tls.setKeyManagerPassword(certificates.password());
         tls.setSniRequired(true);
         tls.setIncludeProtocols("TLSv1.3", "TLSv1.2");
         return tls;
