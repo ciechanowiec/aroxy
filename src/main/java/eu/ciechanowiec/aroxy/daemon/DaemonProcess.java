@@ -10,6 +10,12 @@ import lombok.experimental.UtilityClass;
  * {@link #loggingFlags(Home)} are the {@code -D} overrides that route tinylog to a rolling
  * {@code aroxy.log} under {@link Home}{@code /logs} without the CLI process needing a compile-time logging
  * dependency.
+ *
+ * <p>tinylog's own shutdown hook is turned off. The daemon's hook logs while it stops the proxy, and the JVM
+ * runs every shutdown hook at once, so tinylog's hook could close the log file under that line, which then
+ * failed with a {@code Stream Closed} error instead of reaching the log. Nothing is lost without the hook,
+ * because the writers write each entry synchronously and unbuffered, so every line is on disk before the call
+ * that logs it returns, and the operating system closes the file when the process exits.
  */
 @UtilityClass
 public final class DaemonProcess {
@@ -23,6 +29,7 @@ public final class DaemonProcess {
     static List<String> loggingFlags(Home home) {
         Path log = home.appLog();
         return List.of(
+            PREFIX + "autoshutdown=false",
             PREFIX + "writerFile=rolling file",
             PREFIX + "writerFile.level=info",
             PREFIX + "writerFile.file=" + log,
