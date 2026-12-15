@@ -13,7 +13,13 @@
       "Edit(.airness/test.gitconfig)",
       "Edit(lombok.config)",
       "Edit(qodana.yaml)",
-      "Edit(.airness/agent-guide-java.md)"
+      "Edit(.airness/agent-guide-java.md)",
+      "Edit(.airness/toolchain.properties)",
+      "Edit(.airness/toolchain.sh)",
+      "Edit(.devcontainer/Dockerfile)",
+      "Edit(.devcontainer/devcontainer.json)",
+      "Edit(.devcontainer/build.sh)",
+      "Edit(.devcontainer/start-docker.sh)"
     ]
   }
 }

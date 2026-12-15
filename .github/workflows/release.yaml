@@ -28,7 +28,7 @@ jobs:
     environment: maven-central
     steps:
       - name: 'Checkout complete history'
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -72,20 +72,47 @@ jobs:
           test -n "$GPG_PRIVATE_KEY" || { echo 'GPG_PRIVATE_KEY is missing.' >&2; exit 1; }
           test -n "$MAVEN_GPG_PASSPHRASE" || { echo 'GPG_PASSPHRASE is missing.' >&2; exit 1; }
 
-      - name: 'Set up Temurin and Maven Central credentials from .java-version'
-        uses: actions/setup-java@d7793b545071e98d581d3bf084a51c3213318a07 # v4
-        with:
-          distribution: 'temurin'
-          java-version-file: '.java-version'
-          cache: 'maven'
-          server-id: central
-          server-username: MAVEN_CENTRAL_USERNAME
-          server-password: MAVEN_CENTRAL_PASSWORD
-          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      # The user settings name the Maven Central credentials by their variables, which the publishing step
+      # alone hands the build. The dev container reads them from the Maven directory it shares with the runner.
+      - name: 'Name the Maven Central credentials'
+        run: |
+          set -eu
+          mkdir -p "${HOME}/.m2"
+          cat > "${HOME}/.m2/settings.xml" <<'SETTINGS'
+          <settings>
+            <servers>
+              <server>
+                <id>central</id>
+                <username>${env.MAVEN_CENTRAL_USERNAME}</username>
+                <password>${env.MAVEN_CENTRAL_PASSWORD}</password>
+              </server>
+            </servers>
+          </settings>
+          SETTINGS
 
-      - name: 'Install Maven 3.10.0'
-        uses: ./.github/actions/install-maven
+      # Airness refuses a CI build outside the dev container its pinned .devcontainer files describe. The
+      # container keeps its Maven repository and Airness caches in volumes, bound here to runner directories.
+      # Maven Central answers the shared addresses of hosted runners with HTTP 429 for longer than Maven's own
+      # retries wait, so a download is retried longer.
+      - name: 'Start the dev container'
+        # The mirror of the toolchain archives, when the repository has one, in a secret that masks the
+        # credentials its address may carry. Only this step installs the toolchain, so only it receives it.
+        env:
+          AIRNESS_TOOLCHAIN_MIRROR: ${{ secrets.AIRNESS_TOOLCHAIN_MIRROR }}
+        run: |
+          set -eu
+          for volume in "airness-m2:${HOME}/.m2" "airness-cache:${HOME}/.cache/airness"; do
+            mkdir -p "${volume#*:}"
+            docker volume create --driver local --opt type=none --opt o=bind --opt "device=${volume#*:}" \
+              "${volume%%:*}" > /dev/null
+          done
+          maven_args='-Daether.transport.http.retryHandler.count=8'
+          maven_args="${maven_args} -Daether.transport.http.retryHandler.interval=10000"
+          echo "MAVEN_ARGS=${maven_args}" >> "${GITHUB_ENV}"
+          npm install --global @devcontainers/cli@0.92.0
+          MAVEN_ARGS="${maven_args}" devcontainer up --workspace-folder . > "${RUNNER_TEMP}/devcontainer.json"
+          container="$(tail -n 1 "${RUNNER_TEMP}/devcontainer.json" | jq --exit-status --raw-output '.containerId')"
+          echo "AIRNESS_DEVCONTAINER=${container}" >> "${GITHUB_ENV}"
 
       - name: 'Validate declared version and Central availability'
         id: release_state
@@ -93,7 +120,8 @@ jobs:
           RELEASE_VERSION: ${{ inputs.release_version }}
         run: |
           set -eu
-          declared_version="$(mvn --quiet help:evaluate -Dexpression=project.version -DforceStdout)"
+          declared_version="$(devcontainer exec --workspace-folder . \
+            mvn --quiet help:evaluate -Dexpression=project.version -DforceStdout)"
           if [ "$declared_version" != "$RELEASE_VERSION" ]; then
             echo "pom.xml declares $declared_version, not $RELEASE_VERSION." >&2
             exit 1
@@ -111,13 +139,9 @@ jobs:
           fi
           echo 'central_published=false' >> "$GITHUB_OUTPUT"
 
-      - name: 'Install the pinned report browser'
-        if: steps.release_state.outputs.central_published != 'true'
-        uses: ./.github/actions/install-report-browser
-
       - name: 'Run Extended verification'
         if: steps.release_state.outputs.central_published != 'true'
-        run: mvn --batch-mode --no-transfer-progress clean verify -Pextended
+        run: devcontainer exec --workspace-folder . mvn --batch-mode --no-transfer-progress clean verify -Pextended
 
       - name: 'Publish signed artifacts'
         id: publish
@@ -125,8 +149,14 @@ jobs:
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: mvn --batch-mode --no-transfer-progress deploy -Prelease -DskipTests
+        # The secrets reach the container as variables named on the command line, never as their values.
+        run: |
+          set -eu
+          docker exec --user airness --workdir "${GITHUB_WORKSPACE}" --env CI --env MAVEN_ARGS \
+            --env MAVEN_CENTRAL_USERNAME --env MAVEN_CENTRAL_PASSWORD --env MAVEN_GPG_KEY --env MAVEN_GPG_PASSPHRASE \
+            "${AIRNESS_DEVCONTAINER}" bash -lc 'mvn --batch-mode --no-transfer-progress deploy -Prelease -DskipTests'
 
       - name: 'Create and push release tag'
         id: release_tag
@@ -179,8 +209,11 @@ jobs:
         if: steps.publish.outcome == 'success'
         env:
           RELEASE_VERSION: ${{ inputs.release_version }}
+        # The installer runs on the runner as a user would run it, on the JDK the toolchain manifest pins.
         run: |
           set -eu
+          sh .airness/toolchain.sh install
+          eval "$(sh .airness/toolchain.sh env)"
           isolated_home="$RUNNER_TEMP/aroxy-install-home"
           mkdir -p "$isolated_home" "$RUNNER_TEMP/aroxy-installer"
           cp install.sh uninstall.sh "$RUNNER_TEMP/aroxy-installer/"

@@ -33,8 +33,8 @@ Read [docs/architecture.md](docs/architecture.md) before changing a listener, a 
 
 ## Build & test
 
-- The project inherits the shared Java harness from `eu.ciechanowiec:airness-parent-java:1.0.13`. Airness owns analyzer versions, rule sets, source shaping, coverage, repository governance, and the files its asset manifests mark pinned. Do not recreate a local copy of an inherited rule or plugin configuration.
-- **Extended verification: `mvn clean verify -Pextended`.** It runs every default gate plus the whole-history, typography, secret, Qodana, shell, workflow, and vulnerability checks and the compliance report. Gitleaks and Qodana require Docker, and the compliance report requires the browser that `mvn airness:report-browser-install` installs.
+- The project inherits the shared Java harness from `eu.ciechanowiec:airness-parent-java:1.0.17`. Airness owns analyzer versions, rule sets, source shaping, coverage, repository governance, and the files its asset manifests mark pinned. Do not recreate a local copy of an inherited rule or plugin configuration.
+- **Extended verification: `mvn clean verify -Pextended`.** It runs every default gate plus the whole-history, typography, secret, Qodana, shell, workflow, and vulnerability checks and the compliance report. Gitleaks and Qodana require Docker, and the compliance report requires the Chromium the toolchain pins.
 - **Default verification: `mvn clean verify`.** It compiles, tests, runs Error Prone and NullAway, Checkstyle, PMD, SpotBugs, per-class JaCoCo, dependency and license checks, repository governance, and checks the executable jar. The Airness verdict closes in the `verify` phase, so `package` alone is not a verdict, and no project execution may bind to `verify`.
 - **Inner loop: `mvn -q clean test`.** Analyzer, coverage, and artifact gates that bind later still require a verify build before a change is complete.
 - Verification is check-only. `mvn process-resources -Pformat` applies the Airness formatting and import-order changes and then checks their result.
@@ -42,7 +42,8 @@ Read [docs/architecture.md](docs/architecture.md) before changing a listener, a 
 - Run the CLI with `java -jar target/aroxy.jar --help`.
 - **Documentation lint: `adocent lint README.adoc`.** Run it by hand after editing `README.adoc`, as its "About the Document" section describes. The Maven build deliberately doesn't run it.
 - **Starting the daemon needs no OS-level job submission.** `aroxy start` already spawns a detached JVM (`daemon/Launcher`) and writes under `~/.aroxy/logs/`. Do not wrap it in `launchctl`, systemd, `nohup`, or another scheduler. Invoke it normally and inspect the logs to confirm startup.
-- Requires JDK 25, Maven 3.10.0 or later, network access, and Docker for extended verification.
+- **Every build runs on the pinned toolchain.** Airness fails a build whose JDK or Maven is not exactly the release `.airness/toolchain.properties` names. `sh .airness/toolchain.sh install` installs the pins without administrator rights, and `sh .airness/toolchain.sh run mvn clean verify` runs a command with them. Verification also needs network access, and Docker for extended verification.
+- **CI builds in the Airness dev container.** With `CI=true`, Airness refuses a build outside the container the pinned `.devcontainer` files describe, so both workflows start it with `@devcontainers/cli` and run every Maven command in it. `npx @devcontainers/cli@0.92.0 exec --workspace-folder . mvn clean verify` reproduces the CI build locally.
 
 ## Conventions
 

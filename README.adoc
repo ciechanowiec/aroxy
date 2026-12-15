@@ -98,9 +98,7 @@ _aroxy_ has the following three prerequisites.
 ----
 java --version
 ----
-. One of the following installation tools:
-.. `curl`, for xref:#install-with-curl[installing without building],
-.. Maven 3.10.0 or later, checked with `mvn --version`, for xref:#install-from-source[installing from source].
+. `curl`. xref:#install-with-curl[Installing without building] uses it to download a release, and xref:#install-from-source[installing from source] uses it to download the exact JDK and Maven that the build requires.
 . At least one of the following supported agents, installed and already logged in:
 .. Claude Code, with either an API key or a Claude.ai subscription,
 .. Codex, signed in with ChatGPT,
@@ -125,7 +123,7 @@ curl -fsSL https://raw.githubusercontent.com/ciechanowiec/aroxy/main/install.sh 
 ----
 git clone https://github.com/ciechanowiec/aroxy.git
 cd aroxy
-mvn -q clean package
+sh .airness/toolchain.sh run mvn -q clean package
 ./install.sh
 ----
 . `install.sh` writes the jar to `~/.aroxy/aroxy.jar`, creates the `~/.local/bin/aroxy` launcher, and configures `PATH` and completion in `~/.zshrc` or `~/.bashrc`.

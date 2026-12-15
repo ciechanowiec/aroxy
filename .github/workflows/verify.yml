@@ -14,27 +14,70 @@ jobs:
   verify:
     name: 'Extended verification'
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: 'Checkout (full history for the whole-history gates)'
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The commit-message, typography, and gitleaks checks read the entire history.
           fetch-depth: 0
 
-      - name: 'Set up JDK from .java-version'
-        uses: actions/setup-java@d7793b545071e98d581d3bf084a51c3213318a07 # v4
+      - name: 'Restore the Maven repository'
+        id: maven-repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          distribution: 'temurin'
-          java-version-file: '.java-version'
-          cache: 'maven'
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}-${{ github.run_id }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}-
+            maven-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: 'Install Maven 3.10.0'
-        uses: ./.github/actions/install-maven
+      - name: 'List the libraries the Maven repository was restored with'
+        run: |
+          mkdir -p ~/.m2/repository
+          find ~/.m2/repository -type f \( -name '*.jar' -o -name '*.pom' \) | sort > "${RUNNER_TEMP}/maven-restored"
 
-      - name: 'Install the pinned report browser'
-        uses: ./.github/actions/install-report-browser
+      # Airness refuses a CI build outside the dev container its pinned .devcontainer files describe. The
+      # container keeps its Maven repository and Airness caches in volumes, bound here to the runner
+      # directories the cache steps restore and save. Maven Central answers the shared addresses of hosted
+      # runners with HTTP 429 for longer than Maven's own retries wait, so a download is retried longer.
+      - name: 'Start the dev container'
+        # The mirror of the toolchain archives, when the repository has one, in a secret that masks the
+        # credentials its address may carry. Only this step installs the toolchain, so only it receives it.
+        env:
+          AIRNESS_TOOLCHAIN_MIRROR: ${{ secrets.AIRNESS_TOOLCHAIN_MIRROR }}
+        run: |
+          set -eu
+          for volume in "airness-m2:${HOME}/.m2" "airness-cache:${HOME}/.cache/airness"; do
+            mkdir -p "${volume#*:}"
+            docker volume create --driver local --opt type=none --opt o=bind --opt "device=${volume#*:}" \
+              "${volume%%:*}" > /dev/null
+          done
+          maven_args='-Daether.transport.http.retryHandler.count=8'
+          maven_args="${maven_args} -Daether.transport.http.retryHandler.interval=10000"
+          echo "MAVEN_ARGS=${maven_args}" >> "${GITHUB_ENV}"
+          npm install --global @devcontainers/cli@0.92.0
+          MAVEN_ARGS="${maven_args}" devcontainer up --workspace-folder .
 
       - name: 'Extended verification (mvn clean verify -Pextended)'
-        # Docker is preinstalled on GitHub-hosted ubuntu runners for Gitleaks and Qodana.
-        run: mvn --batch-mode --no-transfer-progress clean verify -Pextended
+        run: devcontainer exec --workspace-folder . mvn --batch-mode --no-transfer-progress clean verify -Pextended
+
+      # The Maven repository is kept for the next run only when this run downloaded a library it lacked, so a
+      # library the build newly needs is asked of Maven Central once rather than on every run.
+      - name: 'Find what the build downloaded'
+        id: maven-downloads
+        if: ${{ !cancelled() }}
+        run: |
+          set -eu
+          find ~/.m2/repository -type f \( -name '*.jar' -o -name '*.pom' \) -not -path '*/eu/ciechanowiec/aroxy/*' \
+            | sort > "${RUNNER_TEMP}/maven-kept"
+          if comm -13 "${RUNNER_TEMP}/maven-restored" "${RUNNER_TEMP}/maven-kept" | grep -q .; then
+            echo 'value=true' >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: 'Keep the Maven repository for the next run'
+        if: ${{ !cancelled() && steps.maven-downloads.outputs.value == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ steps.maven-repository.outputs.cache-primary-key }}

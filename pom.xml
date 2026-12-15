@@ -7,7 +7,7 @@
     <parent>
         <groupId>eu.ciechanowiec</groupId>
         <artifactId>airness-parent-java</artifactId>
-        <version>1.0.13</version>
+        <version>1.0.17</version>
         <relativePath/>
     </parent>
 
@@ -211,13 +211,13 @@
                         </goals>
                         <configuration>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
-                            <filters>
+                            <!-- Adds to the inherited filter of dependency legal and documentation files. -->
+                            <filters combine.children="append">
                                 <filter>
                                     <artifact>*:*</artifact>
                                     <excludes>
                                         <exclude>module-info.class</exclude>
                                         <exclude>META-INF/versions/*/module-info.class</exclude>
-                                        <exclude>META-INF/MANIFEST.MF</exclude>
                                         <!--
                                             OSGi bundle metadata, which several dependencies of one
                                             vendor family each carry, so shading them reports an
@@ -229,12 +229,6 @@
                                         -->
                                         <exclude>META-INF/versions/*/OSGI-INF/**</exclude>
                                         <exclude>OSGI-INF/**</exclude>
-                                        <exclude>META-INF/LICENSE</exclude>
-                                        <exclude>META-INF/LICENSE.txt</exclude>
-                                        <exclude>META-INF/LICENSE.md</exclude>
-                                        <exclude>META-INF/NOTICE</exclude>
-                                        <exclude>META-INF/NOTICE.txt</exclude>
-                                        <exclude>META-INF/NOTICE.md</exclude>
                                         <exclude>META-INF/*.SF</exclude>
                                         <exclude>META-INF/*.DSA</exclude>
                                         <exclude>META-INF/*.RSA</exclude>

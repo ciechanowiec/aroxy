@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # aroxy installer (macOS + Linux). Works two ways:
-#   * From a source checkout: it uses target/aroxy.jar, building it with Maven if absent.
+#   * From a source checkout: it uses target/aroxy.jar, building it if absent with the JDK and Maven
+#     that the Airness toolchain manifest pins, which .airness/toolchain.sh installs on first use.
 #   * Standalone (curl -fsSL .../install.sh | bash): it asks Maven Central which version is the
 #     newest release and downloads that one. Nothing is pinned here, because this file is served
 #     from main, and main carries a SNAPSHOT version between releases -- a pin would name a
@@ -11,7 +12,8 @@
 #   1. Verifies the prerequisites and stops on the first one that is unmet, naming SDKMAN as the
 #      suggested source of a JDK. The JDK must be exactly the feature release aroxy is compiled for
 #      and is checked before anything on disk is read or written. The tool the chosen path needs
-#      (curl to download, Maven to build) is checked before that path starts.
+#      (curl, both to download a release and to fetch the build toolchain) is checked before that
+#      path starts.
 #   2. When aroxy is already installed, it reports the current version and the new version,
 #      stops the service if it is running, and removes the previous state directory ~/.aroxy
 #      (configuration, vault, logs, and attachments registry) so the reinstall starts clean --
@@ -227,10 +229,10 @@ acquire_jar() {
     detail 'Source' "${here}/target/aroxy.jar"
     cp "${here}/target/aroxy.jar" "${dest}"
   elif [[ -n "${here}" && -f "${here}/pom.xml" ]]; then
-    require_tool mvn 'build from this checkout'
+    require_tool curl 'fetch the build toolchain'
     info 'Building the jar'
-    detail 'Command' 'mvn -q clean package'
-    ( cd "${here}" && mvn -q clean package )
+    detail 'Command' 'sh .airness/toolchain.sh run mvn -q clean package'
+    ( cd "${here}" && sh .airness/toolchain.sh run mvn -q clean package )
     cp "${here}/target/aroxy.jar" "${dest}"
   else
     require_tool curl 'download a release'
