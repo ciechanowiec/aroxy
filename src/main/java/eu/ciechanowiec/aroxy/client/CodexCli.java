@@ -22,7 +22,8 @@ import lombok.experimental.UtilityClass;
  * {@code input} rather than {@code delta}, without teaching the transformer those field names.
  *
  * <p>{@code response.completed}, {@code response.failed}, and {@code response.incomplete} end a stream.
- * There is no separate sentinel event.
+ * There is no separate sentinel event. Each carries the complete output of the response, which a client
+ * may read in place of the items it saw earlier, so each is {@link SseKind#WHOLE} as well as terminal.
  *
  * <p>The request fields declared opaque are encoded rather than written. {@code encrypted_content}
  * carries the reasoning ciphertext this profile echoes back. An attached image travels under
@@ -90,7 +91,8 @@ public final class CodexCli {
                 quoted("response.reasoning_text.done"),
                 quoted("response.function_call_arguments.done"),
                 quoted("response.custom_tool_call_input.done"),
-                quoted("response.code_interpreter_call_code.done")
+                quoted("response.code_interpreter_call_code.done"),
+                quoted("response.completed"), quoted("response.failed"), quoted("response.incomplete")
             ),
             Set.of(
                 quoted("response.completed"), quoted("response.failed"), quoted("response.incomplete")

@@ -2,12 +2,15 @@ package eu.ciechanowiec.aroxy.proxy;
 
 import eu.ciechanowiec.aroxy.client.FragmentRule;
 import java.util.Optional;
+import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /**
  * Locates the raw, still-JSON-escaped string value introduced by a given key inside one SSE event
  * block, up to its closing unescaped double-quote. The span is exposed as a half-open
  * {@code [start, end)} interval so the caller can substitute a reversed value back in place while
- * leaving the surrounding framing untouched.
+ * leaving the surrounding framing untouched. The caller reads the value decoded through
+ * {@link #text(String)} and writes it back escaped through {@link #escaped(String)}.
  *
  * <p>The key is supplied by the matching {@link FragmentRule} rather than guessed, so a block shape
  * whose text sits under an unusual key is read correctly instead of being missed.
@@ -23,6 +26,22 @@ record SseField(int start, int end) {
 
     String value(String block) {
         return block.substring(this.start, this.end);
+    }
+
+    /**
+     * The value with its JSON escapes decoded. A token is matched in this form, because a gateway may
+     * have escaped the angle brackets that open and close it.
+     */
+    String text(String block) {
+        return new JSONTokener(this.value(block) + '"').nextString('"');
+    }
+
+    /**
+     * The given text escaped for the place of a value inside a JSON string, without the enclosing quotes.
+     */
+    static String escaped(String text) {
+        String quoted = JSONObject.quote(text);
+        return quoted.substring(1, quoted.length() - 1);
     }
 
     private static Optional<SseField> spanFrom(CharSequence block, int start) {

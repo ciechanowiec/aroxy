@@ -36,9 +36,9 @@ class SseDialectTest {
             "response.reasoning_summary_text.done,   WHOLE",
             "response.function_call_arguments.done,  WHOLE",
             "response.custom_tool_call_input.done,   WHOLE",
-            "response.completed,                     PLAIN",
-            "response.failed,                        PLAIN",
-            "response.incomplete,                    PLAIN",
+            "response.completed,                     WHOLE",
+            "response.failed,                        WHOLE",
+            "response.incomplete,                    WHOLE",
             "response.created,                       PLAIN",
             "response.output_item.added,             PLAIN"
         }

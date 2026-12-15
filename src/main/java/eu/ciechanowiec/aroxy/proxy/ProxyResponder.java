@@ -185,7 +185,7 @@ final class ProxyResponder {
     private void bufferedJson(HttpExchange exchange, UpstreamReply reply, String stamp) throws IOException {
         byte[] raw = readAll(reply);
         this.audit.wireRawResponse(stamp, raw, WireBody.TEXT);
-        Reversal reversed = this.obfuscator.restore(new String(raw, StandardCharsets.UTF_8));
+        Reversal reversed = new JsonReversal(this.obfuscator).applyText(new String(raw, StandardCharsets.UTF_8));
         this.audit.response(stamp, this.profile.scope().auditLabel(), reversed.count(), false);
         writeFixed(exchange, reply.status(), reversed.text().getBytes(StandardCharsets.UTF_8));
     }

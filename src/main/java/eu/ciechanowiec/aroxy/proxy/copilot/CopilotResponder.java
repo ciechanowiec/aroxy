@@ -12,6 +12,7 @@ import eu.ciechanowiec.aroxy.proxy.ChatCompletionTransformer;
 import eu.ciechanowiec.aroxy.proxy.ClientSink;
 import eu.ciechanowiec.aroxy.proxy.HeaderLookup;
 import eu.ciechanowiec.aroxy.proxy.JettyReply;
+import eu.ciechanowiec.aroxy.proxy.JsonReversal;
 import eu.ciechanowiec.aroxy.proxy.ProxyParts;
 import eu.ciechanowiec.aroxy.proxy.ProxyRequest;
 import eu.ciechanowiec.aroxy.proxy.ResponseHeaderCopier;
@@ -149,7 +150,7 @@ final class CopilotResponder {
     private void buffered(Response response, UpstreamReply reply, String stamp) throws IOException {
         byte[] raw = read(reply.body());
         this.audit.wireRawResponse(stamp, raw, WireBody.TEXT);
-        Reversal reversed = this.obfuscator.restore(new String(raw, StandardCharsets.UTF_8));
+        Reversal reversed = new JsonReversal(this.obfuscator).applyText(new String(raw, StandardCharsets.UTF_8));
         this.audit.response(stamp, this.profile.scope().auditLabel(), reversed.count(), false);
         byte[] body = reversed.text().getBytes(StandardCharsets.UTF_8);
         JettyReply.prepare(response, reply.status(), reply.headers(), body.length);

@@ -1,6 +1,7 @@
 package eu.ciechanowiec.aroxy.proxy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import eu.ciechanowiec.airness.Justification;
@@ -14,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.SneakyThrows;
+import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -111,6 +113,34 @@ class SseTransformerTest {
         assertTrue(sink.flushes() > 0, "the end of a stream is pushed out even when it adds no bytes");
     }
 
+    // A gateway that escapes angle brackets leaves no literal token in the raw event. The value is decoded
+    // before it is matched and escaped again after, so the escapes around the token survive as well.
+    @Test
+    @SneakyThrows
+    void restoresATokenWhoseAngleBracketsArriveEscaped() {
+        Recording sink = new Recording();
+        SseTransformer transformer = transformer(sink);
+        String text = "C:\\projects\\\"" + TOKEN + "\"";
+        String event = new JSONObject().put("type", "content_block_delta")
+            .put("delta", new JSONObject().put("type", "text_delta").put("text", text)).toString();
+        push(transformer, "data: " + escapedBrackets(event) + "\n\n");
+        JSONObject restored = new JSONObject(sink.text().strip().substring("data: ".length()));
+        assertEquals(
+            "C:\\projects\\\"" + SECRET + "\"", restored.getJSONObject("delta").getString("text"),
+            sink.text()
+        );
+    }
+
+    @Test
+    @SneakyThrows
+    void reassemblesAnEscapedTokenSplitAcrossTwoFragments() {
+        Recording sink = new Recording();
+        SseTransformer transformer = transformer(sink);
+        push(transformer, escapedDelta("use <<PII:AWS") + escapedDelta("_KEY:1>> now"));
+        assertTrue(sink.text().contains("\"text\":\"" + SECRET + " now\""), sink.text());
+        assertFalse(sink.text().contains("PII:"), "no part of the token reaches the agent: " + sink.text());
+    }
+
     @SneakyThrows
     private static void push(SseTransformer transformer, String text) {
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
@@ -120,6 +150,15 @@ class SseTransformerTest {
     private static String delta() {
         return "data: {\"type\":\"content_block_delta\",\"delta\":"
             + "{\"type\":\"text_delta\",\"text\":\"" + TOKEN + "\"}}\n\n";
+    }
+
+    private static String escapedDelta(String value) {
+        return "data: {\"type\":\"content_block_delta\",\"delta\":"
+            + "{\"type\":\"text_delta\",\"text\":\"" + escapedBrackets(value) + "\"}}\n\n";
+    }
+
+    private static String escapedBrackets(String json) {
+        return json.replace("<", "\\u003c").replace(">", "\\u003e");
     }
 
     private static SseTransformer transformer(OutputStream sink) {

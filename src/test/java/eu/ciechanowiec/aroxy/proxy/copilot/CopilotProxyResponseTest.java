@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.SneakyThrows;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -86,6 +88,28 @@ class CopilotProxyResponseTest {
         assertEquals(ACCEPTED, response.statusCode());
         assertEquals("present", response.headers().firstValue("X-Copilot-Test").orElseThrow());
         assertTrue(response.body().contains(TOKEN_HEAD), response.body());
+    }
+
+    // GitHub's Copilot gateway escapes the angle brackets of every token the model echoes, which is what
+    // left Responses and Messages tokens unrestored while Chat Completions, parsed as JSON, restored them.
+    @Test
+    @SneakyThrows
+    void restoresTokensWhoseAngleBracketsArriveEscaped() {
+        JSONObject arguments = new JSONObject().put("path", "/projects/" + TOKEN + "/README.adoc");
+        JSONObject item = new JSONObject().put("type", "function_call").put("name", "read")
+            .put("call_id", "call_1").put("arguments", arguments.toString());
+        JSONObject event = new JSONObject().put("type", "response.completed")
+            .put("response", new JSONObject().put("output", new JSONArray().put(item)));
+        restart(CannedReply.sse("data: " + escapedBrackets(event.toString()) + "\n\n"));
+        HttpResponse<String> streamed = post(RESPONSES, SECRET_BODY);
+        JSONObject output = new JSONObject(streamed.body().strip().substring("data: ".length()))
+            .getJSONObject("response").getJSONArray("output").getJSONObject(0);
+        String path = new JSONObject(output.getString("arguments")).getString("path");
+        assertEquals("/projects/" + ProxyHarness.SECRET + "/README.adoc", path, streamed.body());
+        assertEquals("call_1", output.getString("call_id"));
+        restart(CannedReply.json(escapedBrackets(ANSWER)));
+        HttpResponse<String> buffered = post(RESPONSES, SECRET_BODY);
+        assertEquals(ProxyHarness.SECRET, new JSONObject(buffered.body()).getString("answer"), buffered.body());
     }
 
     @Test
@@ -180,6 +204,10 @@ class CopilotProxyResponseTest {
 
     private static String responseEvent(String value) {
         return "data: {\"type\":\"response.output_text.delta\",\"delta\":\"" + value + "\"}\n\n";
+    }
+
+    private static String escapedBrackets(String json) {
+        return json.replace("<", "\\u003c").replace(">", "\\u003e");
     }
 
     private static String chatEvent(String value) {

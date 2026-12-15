@@ -335,6 +335,33 @@ class CodexStreamTest {
     }
 
     /**
+     * {@code response.completed} carries the complete output, and a client may read a tool call from it
+     * rather than from the items it saw earlier. GitHub's Copilot gateway also escapes the angle brackets
+     * of the token, so the arguments are restored only once the event is decoded.
+     */
+    @Test
+    @SneakyThrows
+    void completedResponseRestoresToolArgumentsWhoseTokenArrivesEscaped(@TempDir Path logs) {
+        String arguments = new JSONObject().put("path", "/projects/" + TOKEN + "/README.adoc").toString();
+        JSONObject item = new JSONObject().put("type", "function_call").put("name", "read")
+            .put("call_id", "call_1").put("arguments", arguments);
+        JSONObject completed = new JSONObject().put("type", "response.completed")
+            .put("response", new JSONObject().put("output", new JSONArray().put(item)));
+        String escaped = completed.toString().replace("<", "\\u003c").replace(">", "\\u003e");
+        FakeUpstream upstream = new FakeUpstream(CannedReply.sse("data: " + escaped + BREAK));
+        ProxyHarness harness = codexHarness(upstream, logs);
+        try {
+            HttpResponse<String> response = drive(harness);
+            JSONObject restored = new JSONObject(response.body().strip().substring("data: ".length()));
+            String actual = restored.getJSONObject("response").getJSONArray("output")
+                .getJSONObject(0).getString("arguments");
+            assertEquals("/projects/" + SECRET + "/README.adoc", new JSONObject(actual).getString("path"));
+        } finally {
+            harness.stop();
+        }
+    }
+
+    /**
      * A stream that ends mid-token cannot restore it - half a token names no vault entry. What must not
      * happen is the held text being silently dropped, which would truncate the model's reply. So the
      * carry is emitted, and it is emitted by replaying the last fragment rather than by authoring a new

@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 /**
  * Deobfuscates a {@code text/event-stream} response on the fly. Incoming bytes are buffered and split
@@ -33,6 +34,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class SseTransformer {
 
     private static final String DELIMITER = "\n\n";
+    private static final String DATA = "data:";
     private final OutputStream out;
     private final StreamDeobfuscator deobfuscator;
     private final SseDialect dialect;
@@ -109,7 +111,7 @@ public final class SseTransformer {
     private String transform(String block) {
         return switch (this.dialect.classify(block)) {
             case FRAGMENT -> this.transformFragment(block);
-            case WHOLE -> this.flushBefore(this.deobfuscator.restoreWhole(block));
+            case WHOLE -> this.flushBefore(this.restoreWhole(block));
             case PLAIN -> this.maybeFlushBefore(block);
         };
     }
@@ -117,6 +119,25 @@ public final class SseTransformer {
     private String transformFragment(String block) {
         this.lastFragment.set(block);
         return this.substituted(block, this.deobfuscator.accept(this.valueOf(block)));
+    }
+
+    /**
+     * The given whole block with its tokens restored in the decoded string values of each {@code data:}
+     * payload, so that a token whose angle brackets arrive escaped is still found, and a restored value
+     * is escaped again where it is written.
+     */
+    private String restoreWhole(String block) {
+        return block.lines().map(this::restoreLine).collect(Collectors.joining("\n"));
+    }
+
+    private String restoreLine(String line) {
+        return line.startsWith(DATA)
+            ? DATA + ' ' + JsonReversal.restoreText(line.substring(DATA.length()).strip(), this::restoreText)
+            : this.restoreText(line);
+    }
+
+    private String restoreText(String text) {
+        return this.deobfuscator.restoreWhole(text);
     }
 
     private String maybeFlushBefore(String block) {
@@ -130,20 +151,22 @@ public final class SseTransformer {
     }
 
     /**
-     * The raw value the given block streams, or the empty string when no rule locates one - which is
+     * The decoded value the given block streams, or the empty string when no rule locates one - which is
      * also the case for the initial {@link #lastFragment}, before any fragment has been seen.
      */
     private String valueOf(String block) {
-        return this.locate(block).map(field -> field.value(block)).orElse("");
+        return this.locate(block).map(field -> field.text(block)).orElse("");
     }
 
     /**
-     * The given block with the value its rule locates replaced, or the block unchanged when no rule
-     * locates one. Replacing nothing is what makes a replay before any fragment harmless.
+     * The given block with the value its rule locates replaced by the given decoded value, escaped again,
+     * or the block unchanged when no rule locates one. Replacing nothing is what makes a replay before any
+     * fragment harmless.
      */
     private String substituted(String block, String value) {
+        String escaped = SseField.escaped(value);
         return this.locate(block)
-            .map(field -> block.substring(0, field.start()) + value + block.substring(field.end()))
+            .map(field -> block.substring(0, field.start()) + escaped + block.substring(field.end()))
             .orElse(block);
     }
 
