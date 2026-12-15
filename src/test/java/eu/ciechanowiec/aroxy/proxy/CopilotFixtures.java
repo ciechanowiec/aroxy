@@ -1,13 +1,11 @@
 package eu.ciechanowiec.aroxy.proxy;
 
-import eu.ciechanowiec.aroxy.client.BufferedTransport;
 import eu.ciechanowiec.aroxy.client.ClientId;
 import eu.ciechanowiec.aroxy.client.ClientProfile;
-import eu.ciechanowiec.aroxy.client.CodexCli;
+import eu.ciechanowiec.aroxy.client.CopilotCli;
 import eu.ciechanowiec.aroxy.client.CopilotTransport;
 import eu.ciechanowiec.aroxy.client.Gateway;
 import eu.ciechanowiec.aroxy.client.PathScope;
-import eu.ciechanowiec.aroxy.client.RequestBodyPolicy;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.net.ProxySelector;
@@ -40,10 +38,9 @@ public final class CopilotFixtures {
     private static final String RESPONSE_DUMP = "-raw-response.txt";
 
     public static ClientProfile profile() {
-        BufferedTransport responses = CodexCli.transport();
+        CopilotTransport registered = (CopilotTransport) CopilotCli.profile().transport();
         CopilotTransport transport = new CopilotTransport(
-            Set.of("localhost"), RequestBodyPolicy.jsonExcept(Set.of("encrypted_content")),
-            responses, responses
+            Set.of("localhost"), registered.requestBody(), registered.responses(), registered.messages()
         );
         return new ClientProfile(
             new ClientId("copilot-test"), "Copilot test",

@@ -132,6 +132,26 @@ class RequestObfuscationTest {
         );
     }
 
+    // A replayed item's id is the vendor's identifier, and a reasoning item's can be a long encoded value.
+    // It is opaque only as an item of input, so an id written in tool arguments or metadata is scanned.
+    @Test
+    void aReplayedCodexItemIdSurvivesWhileOtherIdsAreScanned() {
+        String arguments = JSONObject.quote(new JSONObject().put("id", "acme").toString());
+        String body = """
+            {"input":[
+              {"type":"reasoning","id":"%s","encrypted_content":"%s"},
+              {"type":"function_call","name":"lookup","arguments":%s},
+              {"role":"user","content":"acme ships it"}
+            ],"metadata":{"id":"acme"}}""".formatted(SIGNATURE, SIGNATURE, arguments);
+        JSONObject sent = new JSONObject(AgentRequest.of(CodexCli.profile()).apply(body).text());
+        JSONArray input = sent.getJSONArray("input");
+        assertEquals(SIGNATURE, input.getJSONObject(0).getString("id"), "the item id leaves as it arrived");
+        JSONObject sentArguments = new JSONObject(input.getJSONObject(1).getString("arguments"));
+        assertEquals("<<PII:COMPANY:1>>", sentArguments.getString("id"), "an id in tool arguments is scanned");
+        assertEquals("<<PII:COMPANY:1>>", sent.getJSONObject("metadata").getString("id"), "so is metadata");
+        assertEquals("<<PII:COMPANY:1>> ships it", input.getJSONObject(2).getString("content"));
+    }
+
     private static RequestObfuscation request(RequestBodyPolicy policy) {
         return new RequestObfuscation(policy, new Obfuscator(List.of(), new Vault(Optional.empty())));
     }

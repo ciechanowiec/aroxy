@@ -34,6 +34,7 @@ public final class CopilotCli {
     );
     private static final Set<String> OPAQUE = Set.of(
         "encrypted_content",
+        "input.id",
         "content.image_url",
         "output.image_url",
         "source.data",

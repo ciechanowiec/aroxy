@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.SneakyThrows;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,6 +38,7 @@ class CopilotProxyTest {
     private static final String RESPONSES = "/responses";
     private static final int HTTPS_PORT = 443;
     private static final int UPGRADE_REQUIRED = 426;
+    private static final int REASONING_ID_LENGTH = 416;
 
     private final Path base;
     private final FakeUpstream upstream;
@@ -74,6 +77,25 @@ class CopilotProxyTest {
         assertTrue(audit.contains("deobfuscated 1 token (json)"), audit);
         assertTrue(dump("-redacted-request.json").contains(TOKEN));
         assertTrue(dump("-raw-response.txt").contains(TOKEN));
+    }
+
+    // Copilot replays a reasoning item under an encoded id several hundred characters long, which the
+    // AWS key rule can match by chance. The upstream rejects a rewritten id, so it must leave as it came.
+    @Test
+    @SneakyThrows
+    void preservesAReplayedReasoningIdWhileScanningTheConversation() {
+        String identifier = "A".repeat(REASONING_ID_LENGTH - ProxyHarness.SECRET.length()) + ProxyHarness.SECRET;
+        JSONObject reasoning = new JSONObject().put("type", "reasoning").put("id", identifier)
+            .put("encrypted_content", identifier);
+        JSONObject message = new JSONObject().put("role", "user").put("content", ProxyHarness.SECRET);
+        String body = new JSONObject().put("input", new JSONArray().put(reasoning).put(message)).toString();
+        HttpRequest request = HttpRequest.newBuilder().uri(target(RESPONSES))
+            .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(Http.OK, response.statusCode(), response.body());
+        JSONArray input = new JSONObject(this.upstream.lastBody()).getJSONArray("input");
+        assertEquals(identifier, input.getJSONObject(0).getString("id"), "the reasoning id leaves as it came");
+        assertEquals(TOKEN, input.getJSONObject(1).getString("content"), "the message is still obfuscated");
     }
 
     @Test
