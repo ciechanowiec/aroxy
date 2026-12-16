@@ -90,10 +90,21 @@ jobs:
           </settings>
           SETTINGS
 
+      # Maven Central answers the shared addresses of hosted runners with HTTP 429, so the release starts from
+      # the Maven repository the Verify workflow keeps for main rather than downloading every library again.
+      # The release only restores it and never saves one, so nothing a release downloads reaches a later build.
+      - name: 'Restore the Maven repository'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/pom.xml') }}-
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-
+
       # Airness refuses a CI build outside the dev container its pinned .devcontainer files describe. The
-      # container keeps its Maven repository and Airness caches in volumes, bound here to runner directories.
-      # Maven Central answers the shared addresses of hosted runners with HTTP 429 for longer than Maven's own
-      # retries wait, so a download is retried longer.
+      # container keeps its Maven repository and Airness caches in volumes, bound here to the runner
+      # directories the Maven repository was restored to. Maven Central answers the shared addresses of hosted
+      # runners with HTTP 429 for longer than Maven's own retries wait, so a download is retried longer.
       - name: 'Start the dev container'
         # The mirror of the toolchain archives, when the repository has one, in a secret that masks the
         # credentials its address may carry. Only this step installs the toolchain, so only it receives it.
@@ -118,10 +129,15 @@ jobs:
         id: release_state
         env:
           RELEASE_VERSION: ${{ inputs.release_version }}
+        # Maven prints its errors to the standard output this step captures, so a failure prints the capture.
         run: |
           set -eu
-          declared_version="$(devcontainer exec --workspace-folder . \
-            mvn --quiet help:evaluate -Dexpression=project.version -DforceStdout)"
+          if ! declared_version="$(devcontainer exec --workspace-folder . \
+            mvn --quiet help:evaluate -Dexpression=project.version -DforceStdout)"; then
+            printf '%s\n' "$declared_version" >&2
+            echo 'Maven could not evaluate the version pom.xml declares.' >&2
+            exit 1
+          fi
           if [ "$declared_version" != "$RELEASE_VERSION" ]; then
             echo "pom.xml declares $declared_version, not $RELEASE_VERSION." >&2
             exit 1
