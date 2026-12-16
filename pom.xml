@@ -260,6 +260,20 @@
                 </configuration>
             </plugin>
             <!--
+                A shell routed through aroxy exports AROXY_HOME, which outranks the aroxy.home property the
+                tests set. Without this exclusion a test run from such a shell drives the live daemon and
+                rewrites the real state directory.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedEnvironmentVariables>
+                        <excludedEnvironmentVariable>AROXY_HOME</excludedEnvironmentVariable>
+                    </excludedEnvironmentVariables>
+                </configuration>
+            </plugin>
+            <!--
                 Airness bans mocking libraries only as direct dependencies. Aroxy also bans logback, and bans
                 both through transitive paths. This execution inherits the other Airness enforcer rules too,
                 because Airness forbids overriding them, so they run here a second time.
