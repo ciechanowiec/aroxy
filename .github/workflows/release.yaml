@@ -200,14 +200,14 @@ jobs:
           for attempt in {1..60}; do
             pom_status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/$RELEASE_VERSION/aroxy-$RELEASE_VERSION.pom")"
             jar_status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/$RELEASE_VERSION/aroxy-$RELEASE_VERSION.jar")"
-            sum_status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/$RELEASE_VERSION/aroxy-$RELEASE_VERSION.jar.sha256")"
+            sum_status="$(curl --silent --output /dev/null --write-out '%{http_code}' "$base/$RELEASE_VERSION/aroxy-$RELEASE_VERSION.jar.sha1")"
             # The standalone installer reads maven-metadata.xml rather than a pinned version, so the
             # release is only reachable the documented way once that document names it too.
             latest="$(curl --silent --fail "$base/maven-metadata.xml" | grep -o '<release>[^<]*</release>' | sed -e 's|<release>||' -e 's|</release>||' || true)"
             if [ "$pom_status" = '200' ] && [ "$jar_status" = '200' ] && [ "$sum_status" = '200' ] && [ "$latest" = "$RELEASE_VERSION" ]; then
               exit 0
             fi
-            echo "Maven Central is synchronizing (POM $pom_status, JAR $jar_status, SHA-256 $sum_status, metadata release '$latest'; attempt $attempt/60)."
+            echo "Maven Central is synchronizing (POM $pom_status, JAR $jar_status, SHA-1 $sum_status, metadata release '$latest'; attempt $attempt/60)."
             sleep 30
           done
           echo 'Maven Central did not become readable within 30 minutes.' >&2

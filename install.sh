@@ -261,29 +261,30 @@ latest_release_version() {
   printf '%s' "${version}"
 }
 
-# Computes the SHA-256 of a file, using whichever tool the OS provides (sha256sum on Linux,
+# Computes the SHA-1 of a file, using whichever tool the OS provides (sha1sum on Linux,
 # shasum on macOS).
-sha256_of() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | awk '{print $1}'
+sha1_of() {
+  if command -v sha1sum >/dev/null 2>&1; then
+    sha1sum "$1" | awk '{print $1}'
   else
-    shasum -a 256 "$1" | awk '{print $1}'
+    shasum -a 1 "$1" | awk '{print $1}'
   fi
 }
 
-# Verifies a downloaded jar against the SHA-256 published alongside the release, failing closed: a
+# Verifies a downloaded jar against the SHA-1 published alongside the release, failing closed: a
 # missing checksum or a mismatch deletes the download and aborts the install, so a tampered or
-# corrupted jar is never put on PATH.
+# corrupted jar is never put on PATH. SHA-1 is the strongest checksum Maven Central serves for a
+# release, because the release profile publishes only the MD5 and SHA-1 that Central requires.
 verify_jar() {
   local jar="$1" version="$2" expected actual reported
-  info 'Verifying the download against its published SHA-256'
-  expected="$(curl -fsSL "${RELEASE_BASE_URL}/${version}/aroxy-${version}.jar.sha256" | tr -d '[:space:]')"
-  if [[ ! "${expected}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+  info 'Verifying the download against its published SHA-1'
+  expected="$(curl -fsSL "${RELEASE_BASE_URL}/${version}/aroxy-${version}.jar.sha1" | tr -d '[:space:]')"
+  if [[ ! "${expected}" =~ ^[0-9a-fA-F]{40}$ ]]; then
     rm -f "${jar}"
-    failure 'Maven Central returned no valid SHA-256, so the download was discarded'
+    failure 'Maven Central returned no valid SHA-1, so the download was discarded'
     exit 1
   fi
-  actual="$(sha256_of "${jar}")"
+  actual="$(sha1_of "${jar}")"
   if [[ "${actual}" != "${expected}" ]]; then
     rm -f "${jar}"
     failure 'Checksum mismatch, so the download was discarded'
