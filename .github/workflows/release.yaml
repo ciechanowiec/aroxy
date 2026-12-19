@@ -101,10 +101,11 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-${{ runner.arch }}-
 
-      # Airness refuses a CI build outside the dev container its pinned .devcontainer files describe. The
-      # container keeps its Maven repository and Airness caches in volumes, bound here to the runner
-      # directories the Maven repository was restored to. Maven Central answers the shared addresses of hosted
-      # runners with HTTP 429 for longer than Maven's own retries wait, so a download is retried longer.
+      # Airness refuses a CI build outside the dev container its pinned .devcontainer files describe. The managed
+      # script that starts it binds the container's Maven repository and Airness caches to the runner directories
+      # the Maven repository was restored to, and makes Maven retry a download Maven Central refuses, which it
+      # does to the shared addresses of hosted runners for longer than Maven's own retries wait. Airness keeps the
+      # script current, so this step stays as it is when Airness changes how the container starts.
       - name: 'Start the dev container'
         # The mirror of the toolchain archives, when the repository has one, in a secret that masks the
         # credentials its address may carry. Only this step installs the toolchain, so only it receives it.
@@ -112,16 +113,7 @@ jobs:
           AIRNESS_TOOLCHAIN_MIRROR: ${{ secrets.AIRNESS_TOOLCHAIN_MIRROR }}
         run: |
           set -eu
-          for volume in "airness-m2:${HOME}/.m2" "airness-cache:${HOME}/.cache/airness"; do
-            mkdir -p "${volume#*:}"
-            docker volume create --driver local --opt type=none --opt o=bind --opt "device=${volume#*:}" \
-              "${volume%%:*}" > /dev/null
-          done
-          maven_args='-Daether.transport.http.retryHandler.count=8'
-          maven_args="${maven_args} -Daether.transport.http.retryHandler.interval=10000"
-          echo "MAVEN_ARGS=${maven_args}" >> "${GITHUB_ENV}"
-          npm install --global @devcontainers/cli@0.92.0
-          MAVEN_ARGS="${maven_args}" devcontainer up --workspace-folder . > "${RUNNER_TEMP}/devcontainer.json"
+          sh .devcontainer/ci-start.sh > "${RUNNER_TEMP}/devcontainer.json"
           container="$(tail -n 1 "${RUNNER_TEMP}/devcontainer.json" | jq --exit-status --raw-output '.containerId')"
           echo "AIRNESS_DEVCONTAINER=${container}" >> "${GITHUB_ENV}"
 

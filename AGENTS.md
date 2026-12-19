@@ -33,7 +33,7 @@ Read [docs/architecture.md](docs/architecture.md) before changing a listener, a 
 
 ## Build & test
 
-- The project inherits the shared Java harness from `eu.ciechanowiec:airness-parent-java:1.0.17`. Airness owns analyzer versions, rule sets, source shaping, coverage, repository governance, and the files its asset manifests mark pinned. Do not recreate a local copy of an inherited rule or plugin configuration.
+- The project inherits the shared Java harness from `eu.ciechanowiec:airness-parent-java:1.0.19`. Airness owns analyzer versions, rule sets, source shaping, coverage, repository governance, and the files its asset manifests mark pinned. Do not recreate a local copy of an inherited rule or plugin configuration.
 - **Extended verification: `mvn clean verify -Pextended`.** It runs every default gate plus the whole-history, typography, secret, Qodana, shell, workflow, and vulnerability checks and the compliance report. Gitleaks and Qodana require Docker, and the compliance report requires the Chromium the toolchain pins.
 - **Default verification: `mvn clean verify`.** It compiles, tests, runs Error Prone and NullAway, Checkstyle, PMD, SpotBugs, per-class JaCoCo, dependency and license checks, repository governance, and checks the executable jar. The Airness verdict closes in the `verify` phase, so `package` alone is not a verdict, and no project execution may bind to `verify`.
 - **Inner loop: `mvn -q clean test`.** Analyzer, coverage, and artifact gates that bind later still require a verify build before a change is complete.

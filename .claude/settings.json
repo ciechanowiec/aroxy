@@ -19,7 +19,8 @@
       "Edit(.devcontainer/Dockerfile)",
       "Edit(.devcontainer/devcontainer.json)",
       "Edit(.devcontainer/build.sh)",
-      "Edit(.devcontainer/start-docker.sh)"
+      "Edit(.devcontainer/start-docker.sh)",
+      "Edit(.devcontainer/ci-start.sh)"
     ]
   }
 }
